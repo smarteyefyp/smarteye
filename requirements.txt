@@ -1,0 +1,21 @@
+# Phase 1 - tracking
+torch>=2.5          # GPU: install from https://pytorch.org for your CUDA version
+torchvision
+ultralytics>=8.3
+lap
+opencv-python>=4.10
+numpy
+sqlalchemy>=2.0
+pyyaml
+# torchreid (OSNet). Build from source on Python 3.13 (setup.py needs a 2-line patch, see README):
+#   pip install git+https://github.com/KaiyangZhou/deep-person-reid.git
+pytest
+
+# API
+fastapi
+uvicorn[standard]
+pyjwt
+bcrypt
+python-multipart
+httpx               # tests
+imageio-ffmpeg      # H.264 transcoding of clips for the browser
