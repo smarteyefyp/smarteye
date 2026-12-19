@@ -2,15 +2,7 @@
 data/
 *.pt
 __pycache__/
-*.pyc
-.pytest_cache/
-.coverage
-htmlcov/
-*.log
 models/download/
 frontend/node_modules/
 frontend/dist/
 .env
-.vscode/
-.DS_Store
-Thumbs.db
