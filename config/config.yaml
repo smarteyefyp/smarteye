@@ -1,0 +1,77 @@
+# SmartEye - Phase 1 tracking configuration.
+# Paths are relative to the project root.
+
+database_url: sqlite:///data/smarteye.db   # postgresql+psycopg://user:pass@host/db in production
+media_dir: data/media                       # snapshots + clips (MinIO later)
+
+ingest:
+  sample_fps: 6          # frames processed per second per camera (5-10 per design doc)
+  reconnect_sec: 5       # wait before reconnecting a dropped RTSP stream
+  realtime: false        # true = pace video files at real time (simulates live cameras)
+
+detector:
+  model: yolov8n.pt      # yolo11n.pt / yolov8s.pt etc.
+  conf: 0.35
+  imgsz: 640
+  device: cpu            # "0" for first CUDA GPU
+
+tracker:                 # ByteTrack parameters
+  track_high_thresh: 0.5
+  track_low_thresh: 0.1
+  new_track_thresh: 0.6
+  track_buffer: 15       # processed frames a lost track is kept (15 at 6 FPS = 2.5 s)
+  match_thresh: 0.8
+
+reid:
+  backend: osnet         # osnet (torchreid) | color (baseline, no deep model)
+  model_name: osnet_x1_0
+  weights: models/osnet_x1_0_msmt17.pth   # torchreid model zoo, MSMT17 (converted with scripts/convert_weights.py)
+  best_n: 5              # crops averaged into the track embedding
+  min_frames: 3          # tracks shorter than this are discarded as noise
+  min_box_height: 60     # crops smaller than this (pixels) are ignored
+  max_track_sec: 60      # long tracks are flushed into a sighting every N seconds
+
+matcher:
+  match_threshold: 0.67
+  uncertain_threshold: 0.42
+  travel_penalty: 0.10       # max score penalty when travel time is far from average
+  same_camera_gap_sec: 60    # re-entry in the same camera within this gap may reuse the ID
+  topology_required: true    # true = only linked cameras are candidates
+  default_max_travel_sec: 120
+  gallery_size: 20           # embeddings kept per person for matching
+  prototype_momentum: 0.8    # running-mean update of a person's prototype embedding
+
+recorder:
+  clip_pre_sec: 2
+  clip_post_sec: 1
+  clip_max_sec: 15
+  codec: mp4v            # avc1 = H.264 (browser playback) if your OpenCV/FFmpeg build has an encoder
+
+cameras:
+  # offset_sec: recorded files only - seconds after cam 1's recording started (0 = recorded together)
+  - id: 1
+    name: Camera 1
+    source: data/videos/cam1.mp4      # RTSP URL or video file
+    offset_sec: 0
+    map_xy: [100, 200]
+  - id: 2
+    name: Camera 2
+    source: data/videos/cam2.mp4
+    offset_sec: 0
+    map_xy: [300, 200]
+  - id: 3
+    name: Camera 3
+    source: data/videos/cam3.mp4
+    offset_sec: 0
+    map_xy: [500, 200]
+
+# Walkable routes between cameras: [cam_a, cam_b, avg_travel_sec, max_travel_sec] (undirected).
+# Until these are filled in, topology_required: false lets every camera pair match within
+# default_max_travel_sec. Set it back to true once the real layout is entered.
+camera_links: []
+
+api:
+  # JWT signing key comes from SMARTEYE_JWT_SECRET in .env (never put secrets in this file)
+  jwt_secret: ""
+  token_minutes: 480
+  cors_origins: ["http://localhost:5173", "http://localhost:3000"]
